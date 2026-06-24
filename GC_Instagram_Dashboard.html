@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gamer's Choice — Instagram Performance Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #C0392B;
+    --red-light: #FDECEA;
+    --red-dark: #922B21;
+    --dark: #1A1A2E;
+    --gray-50: #F8F8F8;
+    --gray-100: #F0F0F0;
+    --gray-200: #E0E0E0;
+    --gray-400: #9E9E9E;
+    --gray-600: #5E5E5E;
+    --gray-800: #2C2C2C;
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --white: #FFFFFF;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.10);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  body {
+    font-family: var(--font);
+    background: #F4F4F6;
+    color: var(--gray-800);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    background: var(--dark);
+    padding: 0 2rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 3px solid var(--red);
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .logo-mark {
+    width: 32px;
+    height: 32px;
+    background: var(--red);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: white;
+    letter-spacing: -0.5px;
+  }
+  .logo-text { color: white; font-size: 15px; font-weight: 600; }
+  .logo-sub { color: rgba(255,255,255,0.5); font-size: 12px; margin-left: 4px; font-weight: 400; }
+  .header-meta { color: rgba(255,255,255,0.45); font-size: 12px; }
+
+  /* ── LAYOUT ── */
+  .page { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+  /* ── SECTION LABELS ── */
+  .section-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gray-400);
+    margin-bottom: 12px;
+  }
+
+  /* ── METRIC CARDS ── */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+  @media (max-width: 768px) { .metric-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .metric-grid { grid-template-columns: 1fr; } }
+
+  .metric-card {
+    background: var(--white);
+    border-radius: var(--radius-md);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+    border-left: 3px solid var(--red);
+  }
+  .metric-card.green { border-left-color: var(--green); }
+  .metric-card.blue  { border-left-color: var(--blue); }
+  .metric-card.purple { border-left-color: var(--purple); }
+  .metric-label { font-size: 11px; color: var(--gray-400); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .metric-value { font-size: 28px; font-weight: 700; color: var(--gray-800); line-height: 1; }
+  .metric-sub { font-size: 11px; color: var(--gray-400); margin-top: 4px; }
+
+  /* ── CHART CARDS ── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 900px) { .chart-grid { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-title { font-size: 14px; font-weight: 600; color: var(--gray-800); margin-bottom: 2px; }
+  .chart-sub { font-size: 12px; color: var(--gray-400); margin-bottom: 16px; line-height: 1.4; }
+
+  .legend-row { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gray-600); }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--gray-200); margin: 2.5rem 0; }
+
+  /* ── MONTH NAV ── */
+  .month-nav-wrap {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 16px;
+  }
+  .month-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .month-btn {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--gray-200);
+    background: transparent;
+    color: var(--gray-600);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: var(--font);
+  }
+  .month-btn:hover { border-color: var(--red); color: var(--red); }
+  .month-btn.active { background: var(--red); color: white; border-color: var(--red); }
+  .month-btn.breakout { border-color: var(--green); color: var(--green); }
+  .month-btn.breakout.active { background: var(--green); color: white; }
+
+  /* ── TOP 5 PANEL ── */
+  .top5-panel {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    padding: 22px 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .panel-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .panel-title { font-size: 16px; font-weight: 600; color: var(--gray-800); }
+  .panel-month { font-size: 13px; color: var(--gray-400); margin-top: 2px; }
+
+  .month-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 600px) { .month-metrics { grid-template-columns: 1fr; } }
+
+  .mini-metric {
+    background: var(--gray-50);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .mini-label { font-size: 10px; color: var(--gray-400); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+  .mini-value { font-size: 20px; font-weight: 700; color: var(--gray-800); }
+
+  .breakout-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--green-light);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+
+  /* ── POST TABLE ── */
+  .post-list { display: flex; flex-direction: column; gap: 0; }
+  .post-row {
+    display: grid;
+    grid-template-columns: 28px 64px 1fr 100px 80px 90px;
+    gap: 10px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--gray-100);
+  }
+  .post-row:last-child { border-bottom: none; }
+  @media (max-width: 700px) {
+    .post-row { grid-template-columns: 28px 1fr; grid-template-rows: auto auto; }
+    .post-row .col-views, .post-row .col-follows, .post-row .col-interactions { display: none; }
+  }
+
+  .post-header {
+    display: grid;
+    grid-template-columns: 28px 64px 1fr 100px 80px 90px;
+    gap: 10px;
+    padding: 0 0 8px;
+    border-bottom: 2px solid var(--gray-200);
+    margin-bottom: 4px;
+  }
+  .col-header {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--gray-400);
+  }
+  .col-header.right { text-align: right; }
+
+  .rank-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .rank-1 { background: #FAC775; color: #633806; }
+  .rank-2 { background: #D3D1C7; color: #2C2C2A; }
+  .rank-3 { background: #F5C4B3; color: #4A1B0C; }
+  .rank-n { background: var(--gray-100); color: var(--gray-600); }
+
+  .type-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .type-reel     { background: var(--blue-light); color: var(--blue); }
+  .type-image    { background: var(--purple-light); color: var(--purple); }
+  .type-carousel { background: var(--amber-light); color: var(--amber); }
+
+  .post-desc { font-size: 12px; color: var(--gray-800); line-height: 1.4; margin-bottom: 4px; }
+  .post-stats { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .stat-pill {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 8px;
+    background: var(--gray-100);
+    color: var(--gray-600);
+    white-space: nowrap;
+  }
+
+  .col-views { text-align: right; font-size: 14px; font-weight: 700; color: var(--gray-800); }
+  .col-follows { text-align: right; font-size: 14px; font-weight: 700; }
+  .follows-high { color: var(--green); }
+  .follows-mid  { color: var(--amber); }
+  .follows-low  { color: var(--gray-400); }
+  .col-interactions { text-align: right; font-size: 13px; color: var(--gray-600); }
+
+  /* ── INSIGHT BAR ── */
+  .insight-bar {
+    background: var(--dark);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    margin-bottom: 2rem;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  @media (max-width: 600px) { .insight-bar { grid-template-columns: 1fr; } }
+  .insight-item { }
+  .insight-label { font-size: 10px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+  .insight-value { font-size: 15px; font-weight: 600; color: white; }
+  .insight-note  { font-size: 11px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--gray-400);
+    padding-top: 2rem;
+    border-top: 1px solid var(--gray-200);
+    margin-top: 3rem;
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-mark">GC</div>
+      <span class="logo-text">Gamer's Choice <span class="logo-sub">Instagram Performance Dashboard</span></span>
+    </div>
+    <span class="header-meta">Jul 2025 – Jun 2026 &nbsp;·&nbsp; @gamerschoicenyc</span>
+  </div>
+</header>
+
+<main class="page">
+
+  <div class="section-label">12-month summary</div>
+  <div class="metric-grid">
+    <div class="metric-card">
+      <div class="metric-label">Total views</div>
+      <div class="metric-value">13.0M</div>
+      <div class="metric-sub">432 posts published</div>
+    </div>
+    <div class="metric-card green">
+      <div class="metric-label">Follows from content</div>
+      <div class="metric-value">4,988</div>
+      <div class="metric-sub">Organic only, no paid</div>
+    </div>
+    <div class="metric-card blue">
+      <div class="metric-label">Total reach</div>
+      <div class="metric-value">7.7M</div>
+      <div class="metric-sub">Unique accounts</div>
+    </div>
+    <div class="metric-card purple">
+      <div class="metric-label">Total interactions</div>
+      <div class="metric-value">258K</div>
+      <div class="metric-sub">Likes + shares + saves + comments</div>
+    </div>
+  </div>
+
+  <div class="insight-bar">
+    <div class="insight-item">
+      <div class="insight-label">Best content type for follows</div>
+      <div class="insight-value">Mockumentary / "be like" Reels</div>
+      <div class="insight-note">Avg 64.5 follows/post — 5x the account average</div>
+    </div>
+    <div class="insight-item">
+      <div class="insight-label">Best posting window</div>
+      <div class="insight-value">Mon & Wed, noon–4pm</div>
+      <div class="insight-note">Monday avg 20.4 follows/post — highest of any day</div>
+    </div>
+    <div class="insight-item">
+      <div class="insight-label">Optimal reel duration</div>
+      <div class="insight-value">30–60 seconds</div>
+      <div class="insight-note">45–60s drives the most follows per post on avg</div>
+    </div>
+  </div>
+
+  <!-- CHARTS ROW 1 -->
+  <div class="chart-card full" style="margin-bottom: 16px;">
+    <div class="chart-title">Monthly views & reach</div>
+    <div class="chart-sub">April and May 2026 were breakout months — driven by collector lifestyle and mockumentary Reels reaching well beyond the existing follower base</div>
+    <div class="legend-row">
+      <span class="legend-item"><span class="legend-dot" style="background:#C0392B"></span>Views</span>
+      <span class="legend-item"><span class="legend-dot" style="background:#85B7EB"></span>Reach</span>
+    </div>
+    <div style="position: relative; width: 100%; height: 240px;">
+      <canvas id="viewsChart" role="img" aria-label="Bar chart of monthly Instagram views and reach, July 2025 to June 2026. April and May 2026 peaked at 4.2M and 4.7M views.">Monthly views peaked in May 2026 at 4.66M, with reach at 2.75M — up from under 200K in summer 2025.</canvas>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Cumulative follows from content</div>
+      <div class="chart-sub">Growth was slow until November 2025, then accelerated sharply through the spring</div>
+      <div style="position: relative; width: 100%; height: 200px;">
+        <canvas id="followsChart" role="img" aria-label="Line chart showing cumulative Instagram followers gained from content, growing from 11 in July 2025 to 4,988 by June 2026.">Cumulative follows reached 4,988 by June 2026, with major inflection points in November 2025 and April–May 2026.</canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Monthly follows earned</div>
+      <div class="chart-sub">Breakout months highlighted in green — November 2025, April & May 2026</div>
+      <div style="position: relative; width: 100%; height: 200px;">
+        <canvas id="monthlyFollowsChart" role="img" aria-label="Bar chart of Instagram follows earned per month. May 2026 led with 1,423 follows.">Monthly follows peaked in May 2026 at 1,423, with November 2025 at 655 as the other major spike.</canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Monthly interactions</div>
+      <div class="chart-sub">Likes, shares, comments and saves combined — engagement quality indicator</div>
+      <div style="position: relative; width: 100%; height: 200px;">
+        <canvas id="interactionsChart" role="img" aria-label="Bar chart of total monthly Instagram interactions. May 2026 peaked at 79K.">Interactions peaked in May 2026 at 79K and April 2026 at 76.6K, driven by high-share mockumentary content.</canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Monthly post volume</div>
+      <div class="chart-sub">Cadence ramped from 2–3 posts/week in summer 2025 to 10–14/week by March 2026</div>
+      <div style="position: relative; width: 100%; height: 200px;">
+        <canvas id="postsChart" role="img" aria-label="Bar chart showing number of posts per month. March 2026 had the highest volume at 83 posts.">Post volume grew from 8–18/month in mid-2025 to a peak of 83 in March 2026, then stabilized around 55-60.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- TOP 5 SECTION -->
+  <div class="section-label">Top 5 posts by month</div>
+  <p style="font-size: 13px; color: var(--gray-400); margin-bottom: 16px;">Select a month to explore its best-performing content. Breakout months are highlighted in green.</p>
+
+  <div class="month-nav-wrap">
+    <div class="section-label" style="margin-bottom: 0">Select month</div>
+    <div class="month-nav" id="monthNav"></div>
+  </div>
+
+  <div class="top5-panel" id="top5Panel"></div>
+
+</main>
+
+<footer class="footer">
+  <p>Gamer's Choice &nbsp;·&nbsp; @gamerschoicenyc &nbsp;·&nbsp; Data: Meta Business Suite, Jul 2025–Jun 2026 &nbsp;·&nbsp; Prepared by Phil Hughes, Director of Marketing</p>
+</footer>
+
+<script>
+const months = ['Jul 2025','Aug 2025','Sep 2025','Oct 2025','Nov 2025','Dec 2025','Jan 2026','Feb 2026','Mar 2026','Apr 2026','May 2026','Jun 2026'];
+const views        = [134524,179098,175662,309832,577015,289963,276970,725802,938976,4187785,4658989,583810];
+const reach        = [54864,57092,45311,87830,330483,146502,167795,507185,593989,2638245,2753350,353946];
+const followsM     = [11,9,21,65,655,492,85,741,339,973,1423,174];
+const cumFollows   = [11,20,41,106,761,1253,1338,2079,2418,3391,4814,4988];
+const postsM       = [16,10,8,18,23,34,46,57,83,59,56,22];
+const interactions = [1349,1658,2225,2790,32896,11533,5364,10635,24675,76599,78995,10406];
+const breakoutMonths = new Set(['Nov 2025','Apr 2026','May 2026']);
+
+const gridColor = 'rgba(0,0,0,0.06)';
+const textColor = '#9E9E9E';
+const baseOpts = (yFmt) => ({
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + ctx.parsed.y.toLocaleString() } } },
+  scales: {
+    x: { ticks: { color: textColor, font: { size: 10, family: 'Inter, sans-serif' }, autoSkip: false, maxRotation: 45 }, grid: { color: gridColor } },
+    y: { ticks: { color: textColor, font: { size: 10, family: 'Inter, sans-serif' }, callback: yFmt }, grid: { color: gridColor }, border: { display: false } }
+  }
+});
+const bigFmt = v => v >= 1000000 ? (v/1000000).toFixed(1)+'M' : v >= 1000 ? (v/1000).toFixed(0)+'K' : v;
+const numFmt = v => v.toLocaleString();
+
+new Chart(document.getElementById('viewsChart'), {
+  type: 'bar',
+  data: { labels: months, datasets: [
+    { label: 'Views', data: views, backgroundColor: '#C0392B', borderRadius: 3, order: 1 },
+    { label: 'Reach', data: reach, backgroundColor: '#85B7EB', borderRadius: 3, order: 2 }
+  ]},
+  options: baseOpts(bigFmt)
+});
+
+new Chart(document.getElementById('followsChart'), {
+  type: 'line',
+  data: { labels: months, datasets: [{
+    label: 'Cumulative follows', data: cumFollows,
+    borderColor: '#C0392B', backgroundColor: 'rgba(192,57,43,0.07)',
+    fill: true, tension: 0.35, pointBackgroundColor: '#C0392B', pointRadius: 4, borderWidth: 2
+  }]},
+  options: baseOpts(numFmt)
+});
+
+new Chart(document.getElementById('monthlyFollowsChart'), {
+  type: 'bar',
+  data: { labels: months, datasets: [{
+    label: 'Follows', data: followsM,
+    backgroundColor: followsM.map(f => f >= 400 ? '#1D9E75' : f >= 100 ? '#5DCAA5' : '#B4B2A9'),
+    borderRadius: 3
+  }]},
+  options: baseOpts(numFmt)
+});
+
+new Chart(document.getElementById('interactionsChart'), {
+  type: 'bar',
+  data: { labels: months, datasets: [{
+    label: 'Interactions', data: interactions,
+    backgroundColor: '#534AB7', borderRadius: 3
+  }]},
+  options: baseOpts(bigFmt)
+});
+
+new Chart(document.getElementById('postsChart'), {
+  type: 'bar',
+  data: { labels: months, datasets: [{
+    label: 'Posts', data: postsM,
+    backgroundColor: '#378ADD', borderRadius: 3
+  }]},
+  options: baseOpts(numFmt)
+});
+
+const top5Data = {
+  'Jul 2025': [
+    { type:'IG image',    views:15863, reach:null,    likes:96,    shares:11,  follows:null, comments:9,   saves:0,   desc:'Some major items for sale — BGS 9 Shrink SJCS trophy card listing' },
+    { type:'IG image',    views:13346, reach:4588,    likes:73,    shares:9,   follows:0,    comments:0,   saves:5,   desc:'SJCS 75th Dark End Dragon Trophy 1 of 1 ending tonight' },
+    { type:'IG carousel', views:12855, reach:6130,    likes:94,    shares:14,  follows:5,    comments:0,   saves:9,   desc:'Justice Hunters Presales Are Live!' },
+    { type:'IG image',    views:9321,  reach:3450,    likes:68,    shares:23,  follows:0,    comments:1,   saves:2,   desc:'Store closed Monday & Tuesday July 28-29' },
+    { type:'IG image',    views:9083,  reach:3345,    likes:76,    shares:21,  follows:0,    comments:0,   saves:1,   desc:'Urgent time change — Bandai Gundam Booster Launch Event' },
+  ],
+  'Aug 2025': [
+    { type:'IG carousel', views:36708, reach:18237,   likes:187,   shares:48,  follows:2,    comments:3,   saves:23,  desc:'2025 Mega Pack Early Bird Discount — biggest release of the year' },
+    { type:'IG carousel', views:32216, reach:3324,    likes:19,    shares:1,   follows:0,    comments:0,   saves:4,   desc:'Reminder — 3 hours left to use SUPEREARLY25 for 25% off' },
+    { type:'IG image',    views:24436, reach:5887,    likes:178,   shares:102, follows:0,    comments:18,  saves:8,   desc:'Important update — retail storefront has been closed temporarily' },
+    { type:'IG carousel', views:19235, reach:4165,    likes:130,   shares:47,  follows:1,    comments:4,   saves:12,  desc:'Next WCQ Regional reminder — dates and location' },
+    { type:'IG image',    views:18516, reach:6523,    likes:184,   shares:37,  follows:1,    comments:1,   saves:12,  desc:'Please reach out to admin@gamerschoice.com for any concerns' },
+  ],
+  'Sep 2025': [
+    { type:'IG carousel', views:45887, reach:15647,   likes:955,   shares:278, follows:8,    comments:15,  saves:72,  desc:'Team trip to Japan — visited stores and events, great content' },
+    { type:'IG carousel', views:39755, reach:4635,    likes:88,    shares:81,  follows:2,    comments:13,  saves:16,  desc:'September Tournament Schedule announcement' },
+    { type:'IG carousel', views:27235, reach:6949,    likes:107,   shares:24,  follows:0,    comments:7,   saves:5,   desc:'Doom of Dimensions Presales are live!' },
+    { type:'IG image',    views:25490, reach:7162,    likes:308,   shares:85,  follows:10,   comments:0,   saves:19,  desc:'Community acknowledgment post — thoughtful response to concerns' },
+    { type:'IG image',    views:16219, reach:3428,    likes:27,    shares:0,   follows:0,    comments:0,   saves:2,   desc:'BGS 9.5 Ultra Rare Blaze Accelerator — listing almost gone' },
+  ],
+  'Oct 2025': [
+    { type:'IG carousel', views:54475, reach:4046,    likes:52,    shares:42,  follows:3,    comments:15,  saves:7,   desc:'Fresh start for Gamer\'s Choice — brand community update' },
+    { type:'IG carousel', views:47847, reach:4425,    likes:105,   shares:118, follows:2,    comments:8,   saves:13,  desc:'Important late community announcement' },
+    { type:'IG reel',     views:26095, reach:17401,   likes:290,   shares:32,  follows:11,   comments:8,   saves:12,  desc:'"Pokemon Collectors Be Like" — early mockumentary skit' },
+    { type:'IG reel',     views:20770, reach:13897,   likes:368,   shares:80,  follows:28,   comments:9,   saves:21,  desc:'"Talking to Pokemon Collectors be like" — relatable skit' },
+    { type:'IG reel',     views:18507, reach:8201,    likes:368,   shares:131, follows:7,    comments:25,  saves:26,  desc:'"Follow the wind but don\'t let the packs slip away"' },
+  ],
+  'Nov 2025': [
+    { type:'IG reel',     views:305438, reach:200320, likes:23381, shares:4093, follows:487, comments:80,  saves:980, desc:'"Talking to Pokemon Collectors be like" — viral breakout mockumentary' },
+    { type:'IG reel',     views:69832,  reach:44317,  likes:1733,  shares:56,   follows:85,  comments:8,   saves:35,  desc:'"Working in a TCG Shop Be Like" — staff personality content' },
+    { type:'IG reel',     views:24283,  reach:17097,  likes:554,   shares:67,   follows:48,  comments:4,   saves:29,  desc:'"Working at a TCG shop be like" — follow-up skit' },
+    { type:'IG carousel', views:23435,  reach:3235,   likes:46,    shares:29,   follows:1,   comments:3,   saves:7,   desc:'Calling all Trainers, Summoners & Duelists — event promo' },
+    { type:'IG carousel', views:13278,  reach:2441,   likes:27,    shares:5,    follows:0,   comments:8,   saves:3,   desc:'Free weekly tournament schedule — community notice' },
+  ],
+  'Dec 2025': [
+    { type:'IG carousel', views:55406,  reach:3887,   likes:51,    shares:34,  follows:1,    comments:10,  saves:8,   desc:'December free tournament schedule — swipe for full calendar' },
+    { type:'IG reel',     views:22831,  reach:17650,  likes:509,   shares:18,  follows:12,   comments:6,   saves:23,  desc:'"Working in a TCG Shop be Like" — holiday season edition' },
+    { type:'IG reel',     views:15287,  reach:9713,   likes:194,   shares:52,  follows:2,    comments:2,   saves:7,   desc:'"Genuinely reaching a flow state rn" — chill collector content' },
+    { type:'IG carousel', views:11985,  reach:4173,   likes:130,   shares:55,  follows:0,    comments:12,  saves:8,   desc:'Just landed — Evolving Skies Booster Cases available in store' },
+    { type:'IG reel',     views:11658,  reach:8024,   likes:447,   shares:254, follows:94,   comments:366, saves:25,  desc:'21 Days of Giveaways — final winner announced, highest efficiency post' },
+  ],
+  'Jan 2026': [
+    { type:'IG carousel', views:18343,  reach:3206,   likes:61,    shares:23,  follows:2,    comments:4,   saves:4,   desc:'Happy New Year — free weekly tournaments continuing in 2026' },
+    { type:'IG reel',     views:15675,  reach:11302,  likes:287,   shares:45,  follows:17,   comments:9,   saves:7,   desc:'"Working at a TCG Shop!" — new year skit' },
+    { type:'IG reel',     views:15088,  reach:10284,  likes:645,   shares:185, follows:4,    comments:8,   saves:29,  desc:'"What year were you born?" — nostalgia community reel' },
+    { type:'IG reel',     views:14330,  reach:10667,  likes:341,   shares:156, follows:11,   comments:16,  saves:30,  desc:'Hands-on with Chinese Exclusive 151 Mew Promo Box' },
+    { type:'IG reel',     views:12250,  reach:8506,   likes:228,   shares:11,  follows:6,    comments:5,   saves:12,  desc:'"POV: Walking into Gamer\'s Choice" — store walk-through reel' },
+  ],
+  'Feb 2026': [
+    { type:'IG reel',     views:363068, reach:267751, likes:596,   shares:27,   follows:354, comments:15,  saves:23,  desc:'"Biggest TCG live stream merchant has a flagship in NYC" — brand awareness reel' },
+    { type:'IG reel',     views:90483,  reach:70661,  likes:3000,  shares:1318, follows:267, comments:50,  saves:178, desc:'"Talking to One Piece Collectors be like" — mockumentary, 1,318 shares' },
+    { type:'IG reel',     views:13992,  reach:7958,   likes:259,   shares:466,  follows:43,  comments:268, saves:18,  desc:'Giveaway winner announced — very high comment and share engagement' },
+    { type:'IG reel',     views:11538,  reach:8067,   likes:245,   shares:189,  follows:4,   comments:10,  saves:11,  desc:'"Sussing out coworkers" — staff personality reel featuring team' },
+    { type:'IG reel',     views:9989,   reach:8066,   likes:216,   shares:120,  follows:16,  comments:11,  saves:10,  desc:'"Talking to Card Collectors be like" — Valentine\'s Day edition' },
+  ],
+  'Mar 2026': [
+    { type:'IG reel',     views:139784, reach:99478,  likes:3463,  shares:576,  follows:73,  comments:18,  saves:170, desc:'"Working in a TCG Shop be like: Yu-Gi-Oh Edition" — mockumentary' },
+    { type:'IG reel',     views:123583, reach:64824,  likes:1803,  shares:68,   follows:9,   comments:19,  saves:52,  desc:'"I never pulled a Fezendipti Ex so..." — relatable pull humor' },
+    { type:'IG reel',     views:106283, reach:81214,  likes:2321,  shares:1250, follows:50,  comments:41,  saves:244, desc:'"The pull where it all happened" — 3 Grandmasters found, 1,250 shares' },
+    { type:'IG reel',     views:42610,  reach:30183,  likes:1517,  shares:622,  follows:42,  comments:28,  saves:199, desc:'"Grandmasters are here" — ongoing collection arc driving saves and shares' },
+    { type:'IG image',    views:26754,  reach:14839,  likes:1100,  shares:169,  follows:22,  comments:14,  saves:64,  desc:'"Second Grandmaster pull — twice is a coincidence" — in-store moment' },
+  ],
+  'Apr 2026': [
+    { type:'IG reel',     views:1623464, reach:1004610, likes:27018, shares:525, follows:359, comments:72,  saves:949, desc:'"Bring it any container you have!" — bulk drop-off skit, 1M+ reach' },
+    { type:'IG reel',     views:845882,  reach:493681,  likes:8235,  shares:272, follows:110, comments:68,  saves:315, desc:'"I penny sleeved my deck for a prerelease" — relatable collector moment' },
+    { type:'IG reel',     views:391340,  reach:229090,  likes:4278,  shares:247, follows:111, comments:68,  saves:389, desc:'"Raise your hand if you\'ve used a D-ring binder" — community identity' },
+    { type:'IG reel',     views:254977,  reach:230102,  likes:5870,  shares:1599,follows:82,  comments:56,  saves:439, desc:'"Tens of thousands of $$$ for a steal on our stream" — Whatnot highlight' },
+    { type:'IG reel',     views:149722,  reach:94418,   likes:2253,  shares:155, follows:47,  comments:94,  saves:375, desc:'"I hate ETB sleeves" — relatable collector frustration, high saves' },
+  ],
+  'May 2026': [
+    { type:'IG reel',     views:654541,  reach:391408,  likes:5795,  shares:189,  follows:93,  comments:42,  saves:401, desc:'"Some people have had... interesting playmats" — lifestyle humor' },
+    { type:'IG reel',     views:506291,  reach:320129,  likes:14437, shares:3302, follows:396, comments:182, saves:713, desc:'"Soooo... i only work here yall..." — viral workplace skit, 3,302 shares' },
+    { type:'IG reel',     views:428135,  reach:246530,  likes:4850,  shares:247,  follows:109, comments:247, saves:376, desc:'"We carry a good amount of stuff but not everything" — relatable retail' },
+    { type:'IG reel',     views:271230,  reach:153540,  likes:1543,  shares:31,   follows:28,  comments:3,   saves:61,  desc:'"What\'s the weirdest thing you\'ve perfectly fit your cards into?"' },
+    { type:'IG reel',     views:241705,  reach:146758,  likes:4156,  shares:40,   follows:109, comments:8,   saves:122, desc:'"You pulled the overframed overnumbered signature SAR SP right?"' },
+  ],
+  'Jun 2026': [
+    { type:'IG reel',     views:136705,  reach:90816,   likes:2464,  shares:321,  follows:56,  comments:250, saves:166, desc:'"I like Riftbound... but my top 3 is Pokemon, One Piece and MTG/YGO"' },
+    { type:'IG reel',     views:84454,   reach:55015,   likes:704,   shares:29,   follows:15,  comments:7,   saves:20,  desc:'"Before anyone asks, yes I have a die with a 0 on it"' },
+    { type:'IG reel',     views:81324,   reach:44245,   likes:741,   shares:18,   follows:16,  comments:14,  saves:51,  desc:'"Usually going to a store for singles after being burned by pulls"' },
+    { type:'IG reel',     views:46575,   reach:28078,   likes:854,   shares:32,   follows:25,  comments:27,  saves:94,  desc:'"Chaotic fans rise up! Weiss Schwarz fans... I\'m watching you"' },
+    { type:'IG reel',     views:27591,   reach:16338,   likes:488,   shares:31,   follows:15,  comments:18,  saves:50,  desc:'"So many TCGs coming out recently and I CANNOT keep up"' },
+  ],
+};
+
+function fmt(n) { return n == null ? '—' : Number(n).toLocaleString(); }
+
+function typePill(type) {
+  if (type === 'IG reel')     return '<span class="type-pill type-reel">Reel</span>';
+  if (type === 'IG image')    return '<span class="type-pill type-image">Image</span>';
+  if (type === 'IG carousel') return '<span class="type-pill type-carousel">Carousel</span>';
+  return '';
+}
+
+function followClass(f) {
+  if (f == null) return 'follows-low';
+  if (f >= 100) return 'follows-high';
+  if (f >= 25)  return 'follows-mid';
+  return 'follows-low';
+}
+
+function renderTop5(month) {
+  const posts = top5Data[month];
+  const idx = months.indexOf(month);
+  const mViews = views[idx];
+  const mFollows = followsM[idx];
+  const mInter = interactions[idx];
+  const isBreakout = breakoutMonths.has(month);
+
+  let html = `<div class="panel-header">
+    <div><div class="panel-title">Top 5 posts — ${month}</div>
+    <div class="panel-month">${postsM[idx]} posts published this month</div></div>
+  </div>`;
+
+  if (isBreakout) {
+    html += `<div class="breakout-badge"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>Breakout month</div>`;
+  }
+
+  html += `<div class="month-metrics">
+    <div class="mini-metric"><div class="mini-label">Total views</div><div class="mini-value">${mViews >= 1000000 ? (mViews/1000000).toFixed(2)+'M' : (mViews/1000).toFixed(0)+'K'}</div></div>
+    <div class="mini-metric"><div class="mini-label">Follows earned</div><div class="mini-value" style="color:${isBreakout ? '#1D9E75' : '#2C2C2C'}">${mFollows.toLocaleString()}</div></div>
+    <div class="mini-metric"><div class="mini-label">Total interactions</div><div class="mini-value">${mInter >= 1000 ? (mInter/1000).toFixed(1)+'K' : mInter}</div></div>
+  </div>`;
+
+  html += `<div class="post-header">
+    <span class="col-header">#</span>
+    <span class="col-header">Type</span>
+    <span class="col-header">Content</span>
+    <span class="col-header right">Views</span>
+    <span class="col-header right">Follows</span>
+    <span class="col-header right">Interactions</span>
+  </div><div class="post-list">`;
+
+  posts.forEach((p, i) => {
+    const rank = i + 1;
+    const rankCls = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-n';
+    const totalInt = (p.likes||0) + (p.shares||0) + (p.comments||0) + (p.saves||0);
+    html += `<div class="post-row">
+      <span class="rank-badge ${rankCls}">${rank}</span>
+      <span>${typePill(p.type)}</span>
+      <span>
+        <div class="post-desc">${p.desc}</div>
+        <div class="post-stats">
+          <span class="stat-pill">♥ ${fmt(p.likes)}</span>
+          <span class="stat-pill">↗ ${fmt(p.shares)} shares</span>
+          <span class="stat-pill">🔖 ${fmt(p.saves)} saves</span>
+          <span class="stat-pill">💬 ${fmt(p.comments)}</span>
+        </div>
+      </span>
+      <span class="col-views">${fmt(p.views)}</span>
+      <span class="col-follows ${followClass(p.follows)}">+${fmt(p.follows)}</span>
+      <span class="col-interactions">${fmt(totalInt)}</span>
+    </div>`;
+  });
+
+  html += '</div>';
+  document.getElementById('top5Panel').innerHTML = html;
+}
+
+const nav = document.getElementById('monthNav');
+months.forEach((m, i) => {
+  const btn = document.createElement('button');
+  const isBreakout = breakoutMonths.has(m);
+  btn.className = 'month-btn' + (isBreakout ? ' breakout' : '') + (i === 9 ? ' active' : '');
+  btn.textContent = m;
+  btn.setAttribute('aria-label', `View top posts for ${m}${isBreakout ? ' (breakout month)' : ''}`);
+  btn.onclick = () => {
+    document.querySelectorAll('.month-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTop5(m);
+  };
+  nav.appendChild(btn);
+});
+
+renderTop5('Apr 2026');
+</script>
+</body>
+</html>
